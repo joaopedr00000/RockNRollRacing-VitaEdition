@@ -1,0 +1,29 @@
+name: Vita game runtime experimental
+on:
+  push:
+    branches: ['vita/bringup']
+    paths: ['vita/game/**','tools/regen-vita.sh','.github/workflows/vita-game.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    container: vitasdk/vitasdk:2026.08
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: bash tools/apply_patches.sh
+      - run: |
+          if ! find "$VITASDK/arm-vita-eabi" -iname '*sdl2*config.cmake' | grep -q .; then
+            vdpm sdl2
+          fi
+      - run: cmake -S vita/game -B build-game -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+      - run: cmake --build build-game --parallel 4
+      - run: test -s build-game/RockNRollRacingVita.vpk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RockNRollRacingVita-B002-experimental
+          path: build-game/RockNRollRacingVita.vpk
+          if-no-files-found: error
