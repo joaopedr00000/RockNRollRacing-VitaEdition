@@ -167,7 +167,9 @@ int main(int argc,char **argv){
       if(edge&RNRR_R){if(RtlLoadSnapshot(SAVE)){RnrrOnReset();note("Load OK");}else note("Load failed");}
       if(pad&(RNRR_L|RNRR_R))pad=0;
     }
-    if(!RtlRunFrame(pad)){note("RtlRunFrame returned false");break;}
+    /* RtlRunFrame returns false on ordinary completed frames in this pinned runner. */
+    RtlRunFrame(pad);
+    if(g_watchdog_tripped){note("Guest watchdog tripped");break;}
     ++count;
     RnrrPrepareFrame(WIDTH,HEIGHT,&frame_w,&frame_h);
     PpuBeginDrawing(g_snes->ppu,(uint8_t*)field,frame_w*4,kPpuRenderFlags_NewRenderer|kPpuRenderFlags_NoSpriteLimits);
