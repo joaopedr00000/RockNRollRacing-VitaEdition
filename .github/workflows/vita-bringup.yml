@@ -1,0 +1,28 @@
+name: Vita host bring-up (not game)
+on:
+  push:
+    branches: ['vita/bringup']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S vita -B build-host -DRNRR_HOST_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-host --parallel
+      - run: ctest --test-dir build-host --output-on-failure
+  vita-diagnostic:
+    runs-on: ubuntu-latest
+    container: vitasdk/vitasdk:2026.08
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S vita -B build-vita -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+      - run: cmake --build build-vita --parallel
+      - run: test -s build-vita/RnrrVitaLab.vpk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RnrrVitaLab-diagnostic-only
+          path: build-vita/RnrrVitaLab.vpk
+          if-no-files-found: error
