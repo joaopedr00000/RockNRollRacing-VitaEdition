@@ -70,10 +70,10 @@ static uint16_t pad_read(void){
   return rnrr_pad_mask(mask,p.lx,p.ly);
 }
 static uint8_t *load_rom(void){
-  const char *paths[]={ROM,ROOT "/Rock N' Roll Racing (USA).sfc",ROOT "/Rock N' Roll Racing (U).smc"};
+  const char *paths[]={"app0:game.sfc",ROM,ROOT "/Rock N' Roll Racing (USA).sfc",ROOT "/Rock N' Roll Racing (U).smc"};
   FILE *f=NULL;
   for(unsigned i=0;i<sizeof(paths)/sizeof(paths[0]);i++) if((f=fopen(paths[i],"rb"))) break;
-  if(!f){note("Missing ROM: copy your own verified USA image to " ROM);return NULL;}
+  if(!f){note("Missing ROM in package or data folder: " ROM);return NULL;}
   if(fseek(f,0,SEEK_END)){fclose(f);return NULL;}
   long n=ftell(f);
   if(n!=ROM_SIZE && n!=ROM_SIZE+512){fclose(f);note("Wrong ROM size");return NULL;}
@@ -130,7 +130,7 @@ int main(int argc,char **argv){
   if(!apu_mutex)Die(SDL_GetError());
   sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
   uint8_t *rom=load_rom();
-  if(!rom){error_screen("Copy your USA ROM to ux0:data/RockNRollRacing/game.sfc. See port.log.");goto done;}
+  if(!rom){error_screen("ROM missing or invalid. See port.log.");goto done;}
   patch30=RnrrRomPatchApplyFps30(rom,ROM_SIZE);
   if(!patch30)note("30 FPS patch did not match");
   if(!RnrrRomPatchApply(rom,ROM_SIZE))note("Widescreen sprite patch did not match");
