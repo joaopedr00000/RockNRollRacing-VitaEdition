@@ -11,10 +11,12 @@ if(NOT EXISTS "${SNESRECOMP_ROOT}/runner/runner.cmake")
   message(FATAL_ERROR "Initialize the pinned framework submodules and apply tools/apply_patches.sh")
 endif()
 include("${SNESRECOMP_ROOT}/runner/runner.cmake")
+# The Vita has no shell-based desktop ROM picker.
+list(FILTER SNESRECOMP_RUNNER_SOURCES EXCLUDE REGEX "/launcher(_picker|_cache)?\\.c$")
 # No desktop host, launcher, OpenGL, or on-device code generation.
 add_executable(rnrr_vita
   ${SNESRECOMP_RUNNER_SOURCES}
-  main.c ../input.c
+  main.c platform_compat.c ../input.c
   ${ROOT}/src/host_contract.c ${ROOT}/src/game_rtl.c
   ${ROOT}/src/rnrr_display.c ${ROOT}/src/rnrr_msu.c
   ${ROOT}/src/rnrr_rompatch.c ${ROOT}/src/gen_stubs.c
@@ -27,6 +29,10 @@ target_link_libraries(rnrr_vita PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES}
   SceCtrl_stub SceIofilemgr_stub SceProcessmgr_stub)
 target_compile_definitions(rnrr_vita PRIVATE RNRR_VITA_AOT=$<BOOL:${RNRR_VITA_AOT}>)
 snesrecomp_target_sdl(rnrr_vita)
+# SDL2 on Vita can link VitaGL, which contains C++ code.
+set_target_properties(rnrr_vita PROPERTIES LINKER_LANGUAGE CXX)
+target_link_libraries(rnrr_vita PRIVATE -Wl,--whole-archive pthread -Wl,--no-whole-archive)
+target_link_options(rnrr_vita PRIVATE -Wl,--wrap=readlink)
 if(RNRR_VITA_AOT)
   snesrecomp_target_generated_code(rnrr_vita "${ROOT}/src/gen")
 else()
