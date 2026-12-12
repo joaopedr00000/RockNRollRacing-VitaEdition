@@ -16,7 +16,7 @@ list(FILTER SNESRECOMP_RUNNER_SOURCES EXCLUDE REGEX "/launcher(_picker|_cache)?\
 # No desktop host, launcher, OpenGL, or on-device code generation.
 add_executable(rnrr_vita
   ${SNESRECOMP_RUNNER_SOURCES}
-  main.c platform_compat.c ../input.c
+  main.c platform_compat.c scale2x.c ../input.c
   ${ROOT}/src/host_contract.c ${ROOT}/src/game_rtl.c
   ${ROOT}/src/rnrr_display.c ${ROOT}/src/rnrr_msu.c
   ${ROOT}/src/rnrr_rompatch.c ${ROOT}/src/gen_stubs.c
@@ -40,4 +40,4 @@ else()
 endif()
 include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
 vita_create_self(eboot.bin rnrr_vita)
-vita_create_vpk(RockNRollRacingVita.vpk RNRRV0001 eboot.bin VERSION "00.02" NAME "Rock N Roll Racing Vita Experimental")
+vita_create_vpk(RockNRollRacingVita.vpk RNRRV0001 eboot.bin VERSION "00.03" NAME "Rock N Roll Racing Vita Experimental")

@@ -7,7 +7,13 @@ on:
 permissions:
   contents: read
 jobs:
+  graphics-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gcc -std=c11 -Wall -Wextra -Werror -O2 -Ivita/game vita/game/scale2x.c vita/game/scale2x_test.c -o /tmp/scale2x-test && /tmp/scale2x-test
   compatibility:
+    needs: graphics-tests
     runs-on: ubuntu-latest
     container: vitasdk/vitasdk:2026.08
     steps:
@@ -24,6 +30,6 @@ jobs:
       - run: test -s build-game/RockNRollRacingVita.vpk
       - uses: actions/upload-artifact@v4
         with:
-          name: RockNRollRacingVita-B002-experimental
+          name: RockNRollRacingVita-B003-experimental
           path: build-game/RockNRollRacingVita.vpk
           if-no-files-found: error

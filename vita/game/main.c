@@ -22,6 +22,7 @@
 #include "rnrr_rompatch.h"
 #include "rnrr_msu.h"
 #include "input.h"
+#include "scale2x.h"
 
 #define ROOT "ux0:data/RockNRollRacing"
 #define ROM ROOT "/game.sfc"
@@ -38,7 +39,9 @@ static int patch30=0;
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
-static int texw;
+static int texw, texh;
+static int enhanced=1;
+static uint32_t scaled[MAXW*H*4];
 bool g_new_ppu=true, g_ws_active=false;
 int g_ws_extra=0;
 struct SpcPlayer *g_spc_player=NULL;
@@ -90,13 +93,18 @@ static uint8_t *load_rom(void){
   return rom;
 }
 static void present(void){
-  if(!texture||texw!=frame_w){
+  const int factor=enhanced?2:1;
+  const int tw=frame_w*factor, th=frame_h*factor;
+  if(!texture||texw!=tw||texh!=th){
     if(texture)SDL_DestroyTexture(texture);
-    texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,frame_w,frame_h);
-    texw=frame_w;
+    texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,tw,th);
+    texw=tw; texh=th;
+    SDL_SetTextureScaleMode(texture,enhanced?SDL_ScaleModeLinear:SDL_ScaleModeNearest);
     if(!texture)Die(SDL_GetError());
   }
-  if(SDL_UpdateTexture(texture,NULL,frame,frame_w*4)<0)Die(SDL_GetError());
+  const uint32_t *pixels=frame;
+  if(enhanced){rnrr_scale2x(frame,frame_w,frame_h,scaled);pixels=scaled;}
+  if(SDL_UpdateTexture(texture,NULL,pixels,tw*4)<0)Die(SDL_GetError());
   SDL_SetRenderDrawColor(renderer,0,0,0,255);
   SDL_RenderClear(renderer);
   SDL_Rect rect={0,0,WIDTH,HEIGHT};
@@ -118,7 +126,7 @@ int main(int argc,char **argv){
   (void)argc;(void)argv;
   MkDir(ROOT);MkDir(ROOT "/saves");MkDir(MUSIC);
   logfile=fopen(LOG,"w");
-  note(RNRR_VITA_AOT?"B002 native host: private AOT":"B002 native host: interpreter compatibility");
+  note(RNRR_VITA_AOT?"B003 native host: private AOT":"B003 native host: interpreter compatibility");
   if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_TIMER)<0)Die(SDL_GetError());
   window=SDL_CreateWindow("Rock N Roll Racing Vita",0,0,WIDTH,HEIGHT,SDL_WINDOW_FULLSCREEN);
   if(!window)Die(SDL_GetError());
@@ -163,6 +171,8 @@ int main(int argc,char **argv){
     uint16_t pad=pad_read(),edge=pad&~last;last=pad;
     if((pad&(RNRR_SELECT|RNRR_START))==(RNRR_SELECT|RNRR_START)){running=0;break;}
     if(pad&RNRR_SELECT){
+      if(edge&RNRR_TRIANGLE){enhanced=!enhanced;note(enhanced?"Enhanced 2D enabled":"Classic pixels enabled");}
+      if(pad&RNRR_TRIANGLE)pad&=~(RNRR_TRIANGLE|RNRR_SELECT);
       if(edge&RNRR_L)note(save_state()?"Save OK":"Save failed");
       if(edge&RNRR_R){if(RtlLoadSnapshot(SAVE)){RnrrOnReset();note("Load OK");}else note("Load failed");}
       if(pad&(RNRR_L|RNRR_R))pad=0;
