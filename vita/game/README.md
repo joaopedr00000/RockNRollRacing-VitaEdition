@@ -28,3 +28,6 @@ with -DRNRR_VITA_AOT=ON. Generated files must remain local.
 The current host targets 960x544, widescreen, upstream 30 Hz race patch and
 60 Hz display pacing. These are implementation targets, not validated
 performance. No enhanced 3D physics or meshes yet; no public release tag.
+
+## B004 performance profiles
+Default: FAST_4_3_GPU (original raster and GPU scaling, no frame history or CPU Scale2x). SELECT+TRIANGLE cycles WIDE_GPU, WIDE_SCALE2X and B003_INTERPOLATION, then returns to FAST. The original 30 Hz guest patch is retained in all profiles. Test the same race in each mode. No frame skipping or mandatory overclock. `port.log` reports actual guest, raster, filter, upload and present times in ms every 2 seconds. Guest time includes CPU and synchronized APU work. Present includes GPU and VSync waits. The default fast path still needs hardware validation, especially split-screen OAM changes. Optional -DRNRR_VITA_LTO=ON is an unvalidated experiment.

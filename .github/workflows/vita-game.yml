@@ -30,6 +30,6 @@ jobs:
       - run: test -s build-game/RockNRollRacingVita.vpk
       - uses: actions/upload-artifact@v4
         with:
-          name: RockNRollRacingVita-B003-experimental
+          name: RockNRollRacingVita-B004-performance
           path: build-game/RockNRollRacingVita.vpk
           if-no-files-found: error
